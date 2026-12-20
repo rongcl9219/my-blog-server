@@ -9,31 +9,35 @@
     "test": "node -r ts-node/register --test tests/*.test.ts"
   },
   "dependencies": {
-    "cookie-parser": "^1.4.5",
+    "cookie-parser": "^1.4.7",
     "debug": "~4.3.2",
-    "express": "~4.17.1",
+    "express": "^4.22.3",
     "http-errors": "~1.8.0",
-    "jsonwebtoken": "^8.5.1",
+    "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.27.0",
-    "qiniu": "^7.4.0",
-    "uuid": "^8.3.2"
+    "qiniu": "^7.15.2",
+    "uuid": "^11.1.1"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.3",
     "@types/debug": "^4.1.8",
     "@types/express": "^4.17.17",
-    "@types/jsonwebtoken": "^8.5.9",
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^20.11.0",
     "@types/qiniu": "^7.0.1",
     "@types/supertest": "^7.2.1",
-    "@types/uuid": "^8.3.4",
-    "gulp": "^4.0.2",
-    "gulp-clean": "^0.4.0",
+    "gulp": "^5.0.1",
     "gulp-zip": "^5.1.0",
-    "nodemon": "^2.0.13",
-    "rimraf": "^5.0.0",
+    "nodemon": "^3.1.14",
+    "rimraf": "^6.1.5",
     "supertest": "^7.3.2",
     "ts-node": "^10.9.1",
     "typescript": "^5.0.0"
+  },
+  "overrides": {
+    "express": {
+      "proxy-addr": "^2.0.8"
+    },
+    "minimatch": "^11.0.19"
   }
 }
