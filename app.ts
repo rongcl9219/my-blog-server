@@ -43,16 +43,21 @@ const sendInvalidToken = (res: express.Response): void => {
   });
 };
 
+const normalizeAuthPath = (pathName: string): string => {
+  const normalized = pathName.toLowerCase().replace(/\/+$/, '')
+  return normalized || '/'
+};
+
 const requiresAdminAuth = (pathName: string): boolean => {
   return pathName === '/admin'
     || pathName.startsWith('/admin/')
-    || pathName === '/getUploadToken';
+    || pathName === '/getuploadtoken';
 };
 
-const optionalAdminPaths = new Set(['/getArticleList', '/getArticleInfo', '/getContent']);
+const optionalAdminPaths = new Set(['/getarticlelist', '/getarticleinfo', '/getcontent']);
 
 app.use(function (req: express.Request, res: express.Response, next: express.NextFunction): void {
-  const pathName: string = req.path;
+  const pathName: string = normalizeAuthPath(req.path);
   if (requiresAdminAuth(pathName)) {
     const accessToken: string = typeof req.cookies.ak === 'string' ? req.cookies.ak : '';
     if (!accessToken) {
@@ -71,7 +76,7 @@ app.use(function (req: express.Request, res: express.Response, next: express.Nex
       .catch(() => {
         sendInvalidToken(res);
       });
-  } else if (pathName === '/refreshToken') {
+  } else if (pathName === '/refreshtoken') {
     const accessToken: string = typeof req.cookies.ak === 'string' ? req.cookies.ak : '';
     const refreshToken: string = req.headers.authorization || '';
     checkRefreshToken(accessToken, refreshToken)

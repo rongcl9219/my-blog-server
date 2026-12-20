@@ -91,6 +91,31 @@ test('管理路径边界仅对 /admin 与 /admin/ 子路径执行认证', async 
     assert.equal(checkTokenCalls, 0);
 });
 
+test('受保护接口的路径大小写与尾斜杠变体不能绕过鉴权', async (t) => {
+    let checkTokenCalls = 0;
+    t.mock.method(commonModel, 'checkToken', async () => {
+        checkTokenCalls += 1;
+        return undefined;
+    });
+    t.mock.method(console, 'error', () => undefined);
+
+    const cases = [
+        { name: 'getUploadToken 尾斜杠', send: () => request(app).post('/getUploadToken/').send({ keys: 'a.png' }) },
+        { name: 'getUploadToken 全大写', send: () => request(app).post('/GETUPLOADTOKEN').send({ keys: 'a.png' }) },
+        { name: 'admin 全大写子路径', send: () => request(app).get('/ADMIN/getUserInfo') },
+        { name: 'admin 混合大小写加尾斜杠', send: () => request(app).get('/Admin/getUserInfo/') },
+        { name: 'admin 全大写根路径', send: () => request(app).get('/ADMIN') },
+        { name: 'refreshToken 全大写', send: () => request(app).post('/REFRESHTOKEN') }
+    ];
+
+    for (const item of cases) {
+        const res = await item.send();
+        assert.equal(res.status, 200, item.name);
+        assert.deepEqual(res.body, invalidTokenBody, item.name);
+    }
+    assert.equal(checkTokenCalls, 0);
+});
+
 test('刷新 token 缺少凭证或授权头格式不合法时返回 TOKEN_INVALID 且不查询数据库', async (t) => {
     const token = await createToken('u1');
     let checkTokenCalls = 0;

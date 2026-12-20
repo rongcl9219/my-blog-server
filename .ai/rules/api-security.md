@@ -9,6 +9,7 @@
 - `/refreshToken` 使用 Cookie `ak` + `Authorization: Bearer <refreshToken>`，走 `checkRefreshToken`。
 - `/getArticleList`、`/getArticleInfo`、`/getContent` 为可选管理员鉴权：仅有效管理员设置 `req.data`；匿名/普通用户按公开范围处理。
 - 新增管理接口必须挂在 `/admin` 下；不要通过 query/body 判断管理员身份。
+- 鉴权中间件的路径判断需先转小写并去除末尾斜杠，避免与 Express 大小写不敏感、忽略尾斜杠的路由匹配产生绕过。
 - 修改鉴权逻辑时保持“失败返回 `{ code: -4001, msg: '无效的token' }`”的既有行为。
 
 ## Token 与密码
