@@ -121,7 +121,7 @@ test('getFileUrl 图片忽略空白或未知缩略图并支持缩略图映射', 
         const [thumbKey, thumbValue] = mappedEntry;
         assert.equal(
             getFileUrl('img.png', true, 'img.png', thumbKey.toLowerCase()),
-            expectedSignedUrl(`/img.png-${encodeURIComponent(thumbValue)}`, NOW_MS)
+            expectedSignedUrl(`/img.png-${thumbValue.split('/').map(encodeURIComponent).join('/')}`, NOW_MS)
         );
     }
 });

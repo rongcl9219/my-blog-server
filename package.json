@@ -3,35 +3,35 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "start": "nodemon --watch src --watch bin --ext ts,js --exec ts-node ./bin/www.ts",
+    "start": "nodemon --watch src --watch bin --ext ts,js --exec tsx ./bin/www.ts",
     "build": "npm run clean && tsc -p tsconfig.build.json && gulp build",
     "clean": "rimraf dist",
-    "test": "node -r ts-node/register --test tests/*.test.ts"
+    "test": "rimraf .test-dist && tsc -p tsconfig.test.json && node --test \".test-dist/tests/*.test.js\""
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
-    "debug": "~4.3.2",
-    "express": "^4.22.3",
-    "http-errors": "~1.8.0",
+    "debug": "^4.4.3",
+    "express": "^5.3.0",
+    "http-errors": "^2.0.1",
     "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.27.0",
-    "qiniu": "^7.15.2",
-    "uuid": "^11.1.1"
+    "qiniu": "^8.0.1",
+    "uuid": "^14.0.3"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.3",
     "@types/debug": "^4.1.8",
-    "@types/express": "^4.17.17",
+    "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
-    "@types/node": "^20.11.0",
+    "@types/node": "^26.6.12",
     "@types/supertest": "^7.2.1",
     "gulp": "^5.0.1",
-    "gulp-zip": "^5.1.0",
+    "gulp-zip": "^6.1.0",
     "nodemon": "^3.1.14",
     "rimraf": "^6.1.5",
     "supertest": "^7.3.2",
-    "ts-node": "^10.9.1",
-    "typescript": "^5.0.0"
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "express": {

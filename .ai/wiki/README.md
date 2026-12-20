@@ -1,6 +1,6 @@
 # my-blog-server 知识库
 
-Express 4 + TypeScript（CommonJS）博客后端：MySQL + 七牛云对象存储，JWT + HttpOnly Cookie 鉴权。
+Express 5 + TypeScript（CommonJS）博客后端：MySQL + 七牛云对象存储，JWT + HttpOnly Cookie 鉴权。
 
 ## 快速事实
 
@@ -9,10 +9,10 @@ Express 4 + TypeScript（CommonJS）博客后端：MySQL + 七牛云对象存储
 | 入口 | `app.ts`（Express 配置）、`bin/www.ts`（HTTP 服务） |
 | 端口 | `process.env.PORT || '8090'` |
 | 配置 | 外部目录 `../config`（`config.js`、`dbConfig.js`），可用 `CONFIG_DIR` 覆盖；仓库不含配置 |
-| 启动 | `npm run start`（nodemon + ts-node） |
-| 测试 | `npm test`（node:test + ts-node + supertest，无需真实数据库） |
+| 启动 | `npm run start`（nodemon + tsx） |
+| 测试 | `npm test`（tsc 编译到 `.test-dist/` + node:test + supertest，无需真实数据库） |
 | 构建 | `npm run build`（clean + `tsc -p tsconfig.build.json` + gulp 复制 `public/` 与 `package*.json` 到 `dist/`，不打包 `tests/`） |
-| 类型 | `strict: true`，CommonJS，`src/types/db.ts` 定义数据行类型 |
+| 类型 | TypeScript 7、`strict: true`、`NodeNext`（输出 CommonJS），`src/types/db.ts` 定义数据行类型 |
 
 ## 文档导航
 

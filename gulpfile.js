@@ -1,5 +1,4 @@
 const gulp = require('gulp');
-const zip = require('gulp-zip');
 
 /**
  * 打包public

@@ -1,17 +1,17 @@
 # my-blog-server AI 代理说明
 
-此仓库是一个基于 Node.js + Express 4 + TypeScript（CommonJS）的博客后端服务器，使用 MySQL 与七牛云对象存储，采用 JWT + HttpOnly Cookie 鉴权。
+此仓库是一个基于 Node.js + Express 5 + TypeScript（CommonJS）的博客后端服务器，使用 MySQL 与七牛云对象存储，采用 JWT + HttpOnly Cookie 鉴权。
 
 ## 关键事实
 
 - 入口文件：`app.ts`（Express 初始化）和 `bin/www.ts`（HTTP 服务启动），默认端口 `process.env.PORT || '8090'`
 - npm 脚本：
   - `npm install`
-  - `npm run start` — 使用 `nodemon` + `ts-node` 直接运行 TypeScript 源码并热重载
+  - `npm run start` — 使用 `nodemon` + `tsx` 直接运行 TypeScript 源码并热重载
   - `npm run build` — `npm run clean && tsc -p tsconfig.build.json && gulp build`，先清空并编译到 `dist/`（不包含 `tests/`），再复制 `public/` 与 `package*.json`
   - `npm run clean` — `rimraf dist`
-  - `npm test` — 使用 Node 内置 test runner + `ts-node` + `supertest` 运行 `tests/` 下的测试，数据库与七牛均通过 mock，无需真实数据库
-- TypeScript 配置见 `tsconfig.json`（已开启 `strict: true`，CommonJS，输出目录 `dist/`），生产构建使用 `tsconfig.build.json` 排除 `tests/`
+  - `npm test` — 使用 `tsc -p tsconfig.test.json` 编译到 `.test-dist/` 后由 Node 内置 test runner + `supertest` 运行测试，数据库与七牛均通过 mock，无需真实数据库
+- TypeScript 配置见 `tsconfig.json`（TypeScript 7，`strict: true`，`module`/`moduleResolution` 为 `NodeNext` 并输出 CommonJS，输出目录 `dist/`），测试编译使用 `tsconfig.test.json`，生产构建使用 `tsconfig.build.json` 排除 `tests/`
 - 配置从与项目根目录同级的 `config` 目录读取（`config.js`、`dbConfig.js`），仓库内不包含该目录；可通过环境变量 `CONFIG_DIR` 显式指定
 
 ## AI 文档与规则

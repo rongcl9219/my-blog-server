@@ -4,11 +4,11 @@
 
 ## 技术栈
 
-- Node.js + Express 4 + TypeScript（`strict: true`）
+- Node.js + Express 5 + TypeScript（`strict: true`）
 - MySQL（`mysql2` 连接池，事务支持）与 `table_sql.sql` 建表脚本
 - 七牛云 SDK（上传凭证、上传/删除文件、访问地址拼接）
 - `jsonwebtoken`、`cookie-parser`、`uuid`
-- 测试：Node 内置 test runner + `ts-node` + `supertest`
+- 测试：Node 内置 test runner + `tsc` 编译 + `supertest`
 
 ## 快速开始
 
@@ -16,7 +16,7 @@
 # 安装依赖
 npm install
 
-# 开发运行（nodemon + ts-node 热重载，默认端口 8090）
+# 开发运行（nodemon + tsx 热重载，默认端口 8090）
 npm run start
 
 # 类型检查
@@ -86,6 +86,6 @@ npm run clean
 
 ## 构建与运行说明
 
-- 开发模式直接通过 `ts-node` 运行 TypeScript 源码。
+- 开发模式直接通过 `tsx` 运行 TypeScript 源码；`npm test` 会先用 `tsc -p tsconfig.test.json` 编译到 `.test-dist/` 再运行测试。
 - `npm run build` 先清空并编译到 `dist/`（通过 `tsconfig.build.json` 排除 `tests/`），再通过 gulp 复制 `public/` 与 `package*.json`。
 - `dist/` 已被忽略，不提交到仓库。

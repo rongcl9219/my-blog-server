@@ -18,7 +18,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 // 设置跨域
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map(origin => origin.trim()).filter(Boolean)
 
-app.all('*', function (req: express.Request, res: express.Response, next: express.NextFunction): void {
+app.all('/{*splat}', function (req: express.Request, res: express.Response, next: express.NextFunction): void {
   const origin = req.headers.origin
   if (origin && allowedOrigins.includes(origin)) {
     res.header('Access-Control-Allow-Origin', origin)
