@@ -84,9 +84,12 @@ const getUserInfo = asyncHandler(async (req, res) => {
 const loginOut = asyncHandler(async (req, res) => {
     const authorization = req.headers['authorization']
     const parts = typeof authorization === 'string' ? authorization.trim().split(/\s+/) : []
+    const headerToken = parts.length === 2 && parts[0] === 'Bearer' && parts[1] ? parts[1] : ''
+    const cookieToken = req.cookies?.ak
+    const accessToken = headerToken || (isNonEmptyString(cookieToken) ? cookieToken.trim() : '')
 
-    if (parts.length === 2 && parts[0] === 'Bearer' && parts[1]) {
-        await userService.loginOut(parts[1])
+    if (accessToken) {
+        await userService.loginOut(accessToken)
     }
 
     res.clearCookie(ACCESS_TOKEN_COOKIE, {
@@ -110,7 +113,11 @@ const updatePassword = asyncHandler(async (req, res) => {
         return res.json(failResult('两次密码输入不一致', statusCode.FAIL))
     }
 
-    await userService.updatePassword(userId, newPass, oldPass)
+    const result = await userService.updatePassword(userId, newPass, oldPass)
+
+    if (!result.flag) {
+        return res.json(returnResult(result))
+    }
 
     return res.json(successResult())
 })

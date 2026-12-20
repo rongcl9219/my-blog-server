@@ -16,7 +16,7 @@
 | 方法 | 路径 | 鉴权 | 参数与行为 |
 |---|---|---|---|
 | POST | `/login` | public | body `username,password`；成功返回 token 并设置 Cookie `ak` |
-| POST | `/loginOut` | public | 可选 `Authorization: Bearer <accessToken>`；失效数据库 token 并清 Cookie |
+| POST | `/loginOut` | public | 可选 `Authorization: Bearer <accessToken>`，缺失时回退读取 Cookie `ak`；失效数据库 token 并清 Cookie |
 | POST | `/initAdmin` | public* | 无管理员时创建 `admin`（密码 `DEFAULT_PASSWORD`）；见 auth-security |
 | GET | `/validCode` | public | 返回 `{ validCode: string[4] }`（验证码字符数组） |
 | POST | `/refreshToken` | 特殊 | Cookie `ak` + `Authorization: Bearer <refreshToken>`；返回新 token 并更新 Cookie |

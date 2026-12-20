@@ -202,6 +202,27 @@ test('刷新 token 校验通过后返回新 token、更新数据库并设置 Htt
     assert.match(akCookie, /SameSite=Lax/);
 });
 
+test('退出登录缺少 Authorization 时使用 Cookie ak 清理服务端 token', async (t) => {
+    const token = await createToken('u1');
+    const loggedOutTokens: string[] = [];
+    t.mock.method(userModel, 'loginOut', async (accessToken: string) => {
+        loggedOutTokens.push(accessToken);
+    });
+
+    const res = await request(app)
+        .post('/loginOut')
+        .set('Cookie', `ak=${token.accessToken}`);
+
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body, { status: true, code: 200, msg: 'success', data: null });
+    assert.deepEqual(loggedOutTokens, [encryptToken(token.accessToken)]);
+    const setCookieHeader = res.headers['set-cookie'] as unknown;
+    const cookies: string[] = Array.isArray(setCookieHeader)
+        ? setCookieHeader.filter((cookie): cookie is string => typeof cookie === 'string')
+        : typeof setCookieHeader === 'string' ? [setCookieHeader] : [];
+    assert.ok(cookies.some(cookie => cookie.startsWith('ak=;')));
+});
+
 test('异步路由异常时返回 SYS_ERROR 并记录错误日志', async (t) => {
     const dbError = new Error('db failed');
     t.mock.method(tagModel, 'getTagCount', async () => {

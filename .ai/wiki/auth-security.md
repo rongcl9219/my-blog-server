@@ -15,7 +15,7 @@
 - `/admin`、`/admin/*`、`/getUploadToken`：必须有 Cookie `ak`，`verifyToken` 通过且 `userType === 2`，结果写入 `req.data`。
 - `/refreshToken`：走 `checkRefreshToken(cookie ak, Authorization header)`，结果写入 `req.data`。
 - `/getArticleList`、`/getArticleInfo`、`/getContent`：可选鉴权；无 Cookie 或校验失败继续匿名处理；有效管理员设置 `req.data`。
-- 其他路径直接放行（含 `/login`、`/loginOut`、`/initAdmin`、评论与公开查询）。
+- 其他路径直接放行（含 `/login`、`/loginOut`、`/initAdmin`、评论与公开查询）；`/loginOut` 优先使用合法 `Authorization: Bearer <accessToken>`，缺失时回退使用 Cookie `ak` 清理数据库 token。
 - 鉴权失败统一返回 `{ code: -4001, msg: '无效的token' }`（HTTP 200）。
 
 ## 密码

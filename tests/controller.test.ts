@@ -68,6 +68,7 @@ interface ControllerRequestOptions {
     query?: Record<string, unknown>;
     data?: { userId: string } | null;
     headers?: Record<string, string>;
+    cookies?: Record<string, string>;
     ip?: string;
 }
 
@@ -88,6 +89,7 @@ const callControllerDetailed = async (
         query: options.query ?? {},
         data: options.data === null ? undefined : (options.data ?? { userId: 'test-user' }),
         headers,
+        cookies: options.cookies ?? {},
         ip: options.ip,
         get: (name: string) => headers[name.toLowerCase()]
     } as unknown as Request;
@@ -960,6 +962,33 @@ test('loginOut 根据 Authorization 头决定是否调用服务并始终清理 C
     assert.deepEqual(withHeader.result, { status: true, code: 200, msg: 'success', data: null });
 });
 
+test('loginOut 缺少 Authorization 时使用 Cookie ak 清理服务端 token', async (t) => {
+    const loggedOutTokens: string[] = [];
+    t.mock.method(userService, 'loginOut', async (accessToken: string) => {
+        loggedOutTokens.push(accessToken);
+        return success();
+    });
+
+    const fromCookie = await callControllerDetailed(userController.loginOut, {
+        cookies: { ak: 'cookie-access-token' }
+    });
+    const headerPreferred = await callControllerDetailed(userController.loginOut, {
+        headers: { authorization: 'Bearer header-access-token' },
+        cookies: { ak: 'cookie-access-token' }
+    });
+    const blankCookie = await callControllerDetailed(userController.loginOut, {
+        cookies: { ak: '   ' }
+    });
+
+    assert.deepEqual(loggedOutTokens, ['cookie-access-token', 'header-access-token']);
+    assert.deepEqual(fromCookie.clearedCookies, ['ak']);
+    assert.deepEqual(headerPreferred.clearedCookies, ['ak']);
+    assert.deepEqual(blankCookie.clearedCookies, ['ak']);
+    assert.deepEqual(fromCookie.result, { status: true, code: 200, msg: 'success', data: null });
+    assert.deepEqual(headerPreferred.result, { status: true, code: 200, msg: 'success', data: null });
+    assert.deepEqual(blankCookie.result, { status: true, code: 200, msg: 'success', data: null });
+});
+
 test('updatePassword 参数一致时透传用户与密码字段并返回成功', async (t) => {
     const calls: Array<[string, string, string]> = [];
     t.mock.method(
@@ -978,6 +1007,21 @@ test('updatePassword 参数一致时透传用户与密码字段并返回成功',
 
     assert.deepEqual(calls, [['u1', 'new', 'old']]);
     assert.deepEqual(result, { status: true, code: 200, msg: 'success', data: null });
+});
+
+test('updatePassword 透传服务失败结果', async (t) => {
+    t.mock.method(
+        userService,
+        'updatePassword',
+        async () => fail('旧密码错误')
+    );
+
+    const result = await callController(userController.updatePassword, {
+        body: { oldPass: 'wrong', newPass: 'new', checkPass: 'new' },
+        data: { userId: 'u1' }
+    });
+
+    assert.deepEqual(result, { status: false, code: -200, msg: '旧密码错误', data: {} });
 });
 
 test('updateUserInfo 参数合法时透传用户信息并返回成功', async (t) => {
