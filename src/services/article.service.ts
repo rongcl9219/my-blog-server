@@ -76,6 +76,7 @@ const getArticleList = async (
 
             return {
                 ...article,
+                isDelete: article.isDelete,
                 createDate: dateFormat('yyyy-MM-dd hh:mm:ss', article.createDate),
                 articleCover: getFileUrl(article.articleCover, true, '', 'articleCover'),
                 classTypeList: classList.filter(classType => {

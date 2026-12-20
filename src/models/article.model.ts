@@ -21,7 +21,7 @@ interface ArticleListResult {
  * @param query 查询
  * @param classType 分类id
  * @param tagType 标签id
- * @param articleStatus 文章状态(0-未删除，1-已发布，2-未发布，3-已删除)
+ * @param articleStatus 文章状态(0-全部，1-已发布，2-未发布，3-已删除)
  * @returns {Promise<ArticleListResult>}
  */
 const getArticleList = async (page: number, pageSize: number, query: string, classType: string, tagType: string, articleStatus: number): Promise<ArticleListResult> => {
@@ -48,13 +48,11 @@ const getArticleList = async (page: number, pageSize: number, query: string, cla
 
     let whereData: (string | number)[] = []
 
-    if (articleStatus === 0) { // 未删除
-        whereStr += ` and ${TableArticle.IsDelete()} = 0 `
-    } else if (articleStatus === 2) { // 未发布
+    if (articleStatus === 2) { // 未发布
         whereStr += ` and ${TableArticle.IsDelete()} = 0 and ${TableArticle.IsPublish()} = 0 `
     } else if (articleStatus === 3) { // 已删除
         whereStr += ` and ${TableArticle.IsDelete()} = 1 `
-    } else { // 已发布（未知状态按公开可见范围处理）
+    } else if (articleStatus !== 0) { // 已发布（未知状态按公开可见范围处理）
         whereStr += ` and ${TableArticle.IsDelete()} = 0 and ${TableArticle.IsPublish()} = 1 `
     }
 

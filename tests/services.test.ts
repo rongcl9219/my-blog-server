@@ -85,6 +85,7 @@ const createArticleRow = (overrides: Partial<ArticleRow> = {}): ArticleRow => ({
     createUsername: 'admin',
     updateDate: null,
     createDate: new Date(2024, 0, 2, 3, 4, 5),
+    isDelete: 0,
     ...overrides
 });
 
@@ -163,13 +164,14 @@ test('articleService.getArticleList 非法分页与管理员非法状态返回�
 
 test('articleService.getArticleList 处理可空分类、标签、封面并映射匹配列表', async (t) => {
     const rows: ArticleRow[] = [
-        createArticleRow({ articleId: 'a1', classType: null, tagType: '', articleCover: null }),
+        createArticleRow({ articleId: 'a1', classType: null, tagType: '', articleCover: null, isDelete: 0 }),
         createArticleRow({
             articleId: 'a2',
             classType: '1,3',
             tagType: '2',
             articleCover: 'cover.png',
-            createDate: new Date(2024, 5, 7, 8, 9, 10)
+            createDate: new Date(2024, 5, 7, 8, 9, 10),
+            isDelete: 1
         })
     ];
 
@@ -187,11 +189,13 @@ test('articleService.getArticleList 处理可空分类、标签、封面并映�
     assert.deepEqual(first.tagTypeList, []);
     assert.equal(first.articleCover, '');
     assert.equal(first.createDate, '2024-01-02 03:04:05');
+    assert.equal(first.isDelete, 0);
 
     const second = data.articleList[1];
     assert.deepEqual(second.classTypeList.map(item => item.classId), [1, 3]);
     assert.deepEqual(second.tagTypeList.map(item => item.tagId), [2]);
     assert.equal(second.createDate, '2024-06-07 08:09:10');
+    assert.equal(second.isDelete, 1);
     assert.equal(typeof second.articleCover, 'string');
     if (second.articleCover === null) {
         throw new Error('articleCover 不应为空');
@@ -1324,13 +1328,15 @@ test('articleService.getArticleList 管理员支持数字状态并逐项校验�
 
     expectSuccessData(await articleService.getArticleList('1', '10', undefined, undefined, undefined, 3, true));
     expectSuccessData(await articleService.getArticleList('1', '10', '', '', '', ' 2 ', true));
+    expectSuccessData(await articleService.getArticleList('1', '10', '', '', '', '0', true));
     assertParamsInvalid(await articleService.getArticleList('1', '10', ['a'], '', '', '0', true));
     assertParamsInvalid(await articleService.getArticleList('1', '10', '', ['a'], '', '0', true));
     assertParamsInvalid(await articleService.getArticleList('1', '10', '', '', ['a'], '0', true));
     assertParamsInvalid(await articleService.getArticleList('1', '10', '', '', '', {} as unknown, true));
     assert.deepEqual(calls, [
         [0, 10, '', '', '', 3],
-        [0, 10, '', '', '', 2]
+        [0, 10, '', '', '', 2],
+        [0, 10, '', '', '', 0]
     ]);
 });
 

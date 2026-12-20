@@ -88,8 +88,8 @@ const createArticleRow = (overrides: Partial<ArticleRow> = {}): ArticleRow => ({
 test('articleModel.getArticleList 按状态分支拼接条件并返回数值 total', async (t) => {
     const capture = mockMysql(t, { queryResult: [], countResult: 5 });
 
-    const expectations: Array<{ status: number; fragments: string[] }> = [
-        { status: 0, fragments: ['is_delete = 0'] },
+    const expectations: Array<{ status: number; fragments: string[]; excludedFragments?: string[] }> = [
+        { status: 0, fragments: [], excludedFragments: ['is_delete', 'is_publish'] },
         { status: 1, fragments: ['is_delete = 0 and is_publish = 1'] },
         { status: 2, fragments: ['is_delete = 0 and is_publish = 0'] },
         { status: 3, fragments: ['is_delete = 1'] },
@@ -101,9 +101,15 @@ test('articleModel.getArticleList 按状态分支拼接条件并返回数值 tot
         const queryCall = capture.calls[capture.calls.length - 2];
         const countCall = capture.calls[capture.calls.length - 1];
 
+        const queryWhere = queryCall.sql.slice(queryCall.sql.indexOf(' where '));
+        const countWhere = countCall.sql.slice(countCall.sql.indexOf(' where '));
         for (const fragment of item.fragments) {
-            assert.ok(queryCall.sql.includes(fragment));
-            assert.ok(countCall.sql.includes(fragment));
+            assert.ok(queryWhere.includes(fragment));
+            assert.ok(countWhere.includes(fragment));
+        }
+        for (const fragment of item.excludedFragments ?? []) {
+            assert.ok(!queryWhere.includes(fragment));
+            assert.ok(!countWhere.includes(fragment));
         }
         assert.equal(result.total, 5);
     }
@@ -112,7 +118,7 @@ test('articleModel.getArticleList 按状态分支拼接条件并返回数值 tot
     assert.deepEqual(firstQuery.values, [5, 10]);
     assert.ok(firstQuery.sql.includes('from article where 1=1'));
     assert.ok(firstQuery.sql.endsWith('order by create_date desc limit ?,?'));
-    assert.equal(capture.calls[1].sql, 'select article_id from article where 1=1  and is_delete = 0 ');
+    assert.equal(capture.calls[1].sql, 'select article_id from article where 1=1 ');
 });
 
 test('articleModel.getArticleList 过滤空白查询并保留分类标签模糊条件边界', async (t) => {

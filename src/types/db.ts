@@ -28,6 +28,8 @@ export interface ArticleRow {
     createUsername: string
     updateDate: DateTime | null
     createDate: DateTime
+    /** 仅 getArticleList 查询该列 */
+    isDelete?: number
 }
 
 export type ArticleBriefRow = Pick<ArticleRow, 'articleId' | 'articleTitle' | 'createDate'>
