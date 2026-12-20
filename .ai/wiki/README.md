@@ -11,7 +11,7 @@ Express 4 + TypeScript（CommonJS）博客后端：MySQL + 七牛云对象存储
 | 配置 | 外部目录 `../config`（`config.js`、`dbConfig.js`），可用 `CONFIG_DIR` 覆盖；仓库不含配置 |
 | 启动 | `npm run start`（nodemon + ts-node） |
 | 测试 | `npm test`（node:test + ts-node + supertest，无需真实数据库） |
-| 构建 | `npm run build`（clean + tsc + gulp 复制 `public/` 与 `package*.json` 到 `dist/`） |
+| 构建 | `npm run build`（clean + `tsc -p tsconfig.build.json` + gulp 复制 `public/` 与 `package*.json` 到 `dist/`，不打包 `tests/`） |
 | 类型 | `strict: true`，CommonJS，`src/types/db.ts` 定义数据行类型 |
 
 ## 文档导航

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "start": "nodemon --watch src --watch bin --ext ts,js --exec ts-node ./bin/www.ts",
-    "build": "npm run clean && tsc && gulp build",
+    "build": "npm run clean && tsc -p tsconfig.build.json && gulp build",
     "clean": "rimraf dist",
     "test": "node -r ts-node/register --test tests/*.test.ts"
   },

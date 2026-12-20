@@ -17,14 +17,14 @@
 - 项目为 CommonJS：`uuid` 必须命名导入 `import { v1 as uuidV1 } from 'uuid'`，不要默认导入。
 - `qiniu` 的 zone 通过 `new qiniu.conf.Config({ zone: qiniu.zone.Zone_z2 })` 传入，不要读取实例 `zone` 属性（类型声明缺失）；为其写测试时需自行补全 mock 方法参数类型（strict 模式）。
 - `mysql2` 的 datetime 返回 `Date`，对外格式化用 `dateFormat`。
-- `tsconfig.json` 包含 `tests/**/*`，构建也会编译测试；`strict: true`、`noEmitOnError: true`。
+- `tsconfig.json` 包含 `tests/**/*`（用于类型检查与 ts-node 测试），构建使用 `tsconfig.build.json` 只编译 `app.ts`、`bin/**/*`、`src/**/*`，不打包 `tests/`；`strict: true`、`noEmitOnError: true`。
 
 ## 构建与测试
 
 - 开发：`npm run start`（nodemon 监听 `src`、`bin`，ts-node 运行 `bin/www.ts`）。
 - 类型检查：`npx tsc --noEmit`。
 - 测试：`npm test` → `node -r ts-node/register --test tests/*.test.ts`；测试通过 mock 数据库/七牛运行，不需要真实数据库。
-- 构建：`npm run build` → `rimraf dist` + `tsc` + `gulp build`（复制 `public/`、`package.json`、`package-lock.json` 到 `dist/`）。
+- 构建：`npm run build` → `rimraf dist` + `tsc -p tsconfig.build.json` + `gulp build`（复制 `public/`、`package.json`、`package-lock.json` 到 `dist/`），产物不含测试文件。
 
 ## 易错点
 

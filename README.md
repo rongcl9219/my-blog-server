@@ -87,5 +87,5 @@ npm run clean
 ## 构建与运行说明
 
 - 开发模式直接通过 `ts-node` 运行 TypeScript 源码。
-- `npm run build` 先清空并编译到 `dist/`，再通过 gulp 复制 `public/` 与 `package*.json`。
+- `npm run build` 先清空并编译到 `dist/`（通过 `tsconfig.build.json` 排除 `tests/`），再通过 gulp 复制 `public/` 与 `package*.json`。
 - `dist/` 已被忽略，不提交到仓库。
