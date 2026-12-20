@@ -14,7 +14,6 @@ CREATE TABLE `user` (
   `access_token` varchar(255) DEFAULT '' COMMENT '访问接口使用的token',
   `refresh_token` varchar(255) DEFAULT '' COMMENT 'access_token过期后用于刷续期的token',
   `salt` varchar(255) NOT NULL COMMENT '盐值',
-  `cleartext_password` varchar(255) NOT NULL COMMENT '明文密码',
   `email` varchar(255) DEFAULT '' COMMENT '用户邮箱',
   `avatar` varchar(255) DEFAULT '' COMMENT '用户头像',
   `signature` longtext COMMENT '个性签名',
