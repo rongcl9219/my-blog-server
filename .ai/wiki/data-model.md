@@ -36,4 +36,4 @@
 - 分类/标签删除为物理删除（`deleteClass`/`deleteTag`），文章删除为软删除。
 - 文章 `updatePublish`：发布时若原为软删会先恢复；取消发布只改 `is_publish=0`。
 - `web_info` 查询使用原始列名（未转驼峰），类型为 `WebInfoRow`。
-- 七牛图片 URL 由 `getFileUrl(key, true, '', thumbnail)` 拼接，空 key 返回 `''`。
+- 七牛访问 URL 由 `getFileUrl(key, true, '', thumbnail)` 生成并带时间戳防盗链签名，空 key 返回 `''`。

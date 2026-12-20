@@ -41,6 +41,7 @@ HTTP -> app.ts 中间件（body 2mb / cookie-parser / static / CORS / 鉴权）
 
 - `createUploadToken(key)`：按 key 生成上传凭证。
 - `uploadFile(stream, isImg, fName, thumbnail)`：成功后返回响应体并附加 `url`；失败返回 `false`，异常 reject。
-- `getFileUrl(key, isImg, fName, thumbnail)`：key 为空返回 `''`；非图片追加 `-attname=<encodeURI(fName)>`；图片按 `QI_NIU.THUMBNAIL[thumbnail.toUpperCase()]` 映射追加 `-<值>`，未知缩略图不追加。
+- `buildSignedFileUrl(domain, rawPath, key, expireAtSeconds)`：纯函数，按七牛时间戳防盗链算法编码 path（保留 `/`）、生成 `sign` 与 16 进制 `t` 并拼接 URL。
+- `getFileUrl(key, isImg, fName, thumbnail)`：key 为空返回 `''`；图片按 `QI_NIU.THUMBNAIL[thumbnail.toUpperCase()]` 映射追加 `-<值>`，未知缩略图不追加；非图片追加 `-attname=<fName>`；缩略图与附件后缀都编码进 path 并参与签名，非图片附件同样签名；返回带时间戳防盗链签名的 URL（`?sign=...&t=...`，有效期取 `QI_NIU.ANTILEECH_EXPIRE_SECONDS`），签名使用 `QI_NIU.ANTILEECH_PRIMARY_KEY`，`ANTILEECH_BACKUP_KEY` 仅存入配置供轮换。
 - `deleteFiles('a,b')`：逗号分隔批量删除，200/298 返回响应体，其余返回 `false`。
 - 缩略图名约定：头像 `avatar`、横幅 `zipImage`、文章封面 `articleCover`。

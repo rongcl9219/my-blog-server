@@ -36,8 +36,10 @@ npm run clean
 
 应用配置与数据库配置从项目根目录同级的 `config` 目录读取，仓库不包含该目录：
 
-- `../config/config.js`：`TOKEN_KEY`、`TIME`、`QI_NIU`、`DEFAULT_PASSWORD`
+- `../config/config.js`：`TOKEN_KEY`、`TIME`、`QI_NIU`、`DEFAULT_PASSWORD`；其中 `QI_NIU` 需包含 `ANTILEECH_PRIMARY_KEY`、`ANTILEECH_BACKUP_KEY`、`ANTILEECH_EXPIRE_SECONDS`（单位秒，如 12 小时为 43200）
 - `../config/dbConfig.js`：MySQL 连接参数（`host`、`port`、`user`、`password`、`database` 等）
+
+七牛云域名需开启时间戳防盗链，并在七牛 CDN 控制台配置与 `QI_NIU.ANTILEECH_PRIMARY_KEY` / `ANTILEECH_BACKUP_KEY` 相同的主/备 KEY；服务端生成的七牛访问 URL 均带有效期签名。
 
 可通过环境变量覆盖：
 
