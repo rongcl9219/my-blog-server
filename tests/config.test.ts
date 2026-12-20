@@ -28,7 +28,10 @@ test('config 支持通过 CONFIG_DIR 加载外部配置目录', () => {
                 SECRET_KEY: 'test-sk',
                 BUCKET: 'test-bucket',
                 PUBLIC_BUCKET_DOMAIN: 'https://cdn.test',
-                THUMBNAIL: { AVATAR: 'thumb' }
+                THUMBNAIL: { AVATAR: 'thumb' },
+                ANTILEECH_PRIMARY_KEY: 'test-primary-key',
+                ANTILEECH_BACKUP_KEY: 'test-backup-key',
+                ANTILEECH_EXPIRE_SECONDS: 43200
             },
             DEFAULT_PASSWORD: 'test-default-password'
         }`
@@ -55,6 +58,9 @@ test('config 支持通过 CONFIG_DIR 加载外部配置目录', () => {
         assert.equal(config.TOKEN_KEY, 'test-token-key');
         assert.deepEqual(config.TIME, { DAY: 1, MINUTE: 2 });
         assert.equal(config.QI_NIU.BUCKET, 'test-bucket');
+        assert.equal(config.QI_NIU.ANTILEECH_PRIMARY_KEY, 'test-primary-key');
+        assert.equal(config.QI_NIU.ANTILEECH_BACKUP_KEY, 'test-backup-key');
+        assert.equal(config.QI_NIU.ANTILEECH_EXPIRE_SECONDS, 43200);
         assert.equal(config.DEFAULT_PASSWORD, 'test-default-password');
         assert.equal(config.DATABASE.host, '127.0.0.1');
         assert.equal(config.DATABASE.database, 'test-db');

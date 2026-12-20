@@ -42,7 +42,21 @@ function upToken(bucket: string, key: string): string {
 let bucketManager = new qiniu.rs.BucketManager(mac, config);
 
 /**
- * 获取文件访问地址 公开空间访问链接
+ * 拼接七牛时间戳防盗链签名 URL
+ * @param domain 访问域名
+ * @param rawPath 未编码的路径（含开头 /，可带缩略图或附件后缀）
+ * @param key 防盗链主 KEY
+ * @param expireAtSeconds 过期时刻（Unix 秒，签名时转为小写 16 进制）
+ */
+const buildSignedFileUrl = (domain: string, rawPath: string, key: string, expireAtSeconds: number): string => {
+    const encodedPath = rawPath.split('/').map(encodeURIComponent).join('/')
+    const t = expireAtSeconds.toString(16)
+    const sign = crypto.createHash('md5').update(key + encodedPath + t).digest('hex')
+    return `${domain.replace(/\/+$/, '')}${encodedPath}?sign=${sign}&t=${t}`
+}
+
+/**
+ * 获取带时间戳防盗链签名的文件访问地址
  * @param key 文件key
  * @param isImg 是否是图片
  * @param fName 文件名称
@@ -53,17 +67,21 @@ function getFileUrl(key: string | null | undefined, isImg: boolean, fName: strin
     if (!key) {
         return ''
     }
-    let paramStr = ''
+    let suffix = ''
     if (isImg) {
         if (thumbnail.trim()) {
-            let thumbnailUpper = thumbnail.toUpperCase()
-            paramStr = QI_NIU.THUMBNAIL[thumbnailUpper] ? QI_NIU.THUMBNAIL[thumbnailUpper] : ''
+            const thumbnailValue = QI_NIU.THUMBNAIL[thumbnail.toUpperCase()]
+            suffix = thumbnailValue ? '-' + thumbnailValue : ''
         }
     } else {
-        paramStr = 'attname=' + encodeURI(fName)
+        suffix = '-attname=' + fName
     }
-    paramStr = paramStr ? '-' + paramStr : ''
-    return bucketManager.publicDownloadUrl(publicBucketDomain, key) + paramStr
+    return buildSignedFileUrl(
+        publicBucketDomain,
+        '/' + key + suffix,
+        QI_NIU.ANTILEECH_PRIMARY_KEY,
+        Math.floor(Date.now() / 1000) + QI_NIU.ANTILEECH_EXPIRE_SECONDS
+    )
 }
 
 /**
@@ -140,5 +158,6 @@ const deleteFiles = (keys: string): Promise<unknown> => {
 
 export { uploadFile,
     getFileUrl,
+    buildSignedFileUrl,
     deleteFiles,
     createUploadToken };

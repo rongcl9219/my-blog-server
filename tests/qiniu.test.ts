@@ -1,5 +1,6 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'crypto';
 import { Readable } from 'stream';
 import qiniu from 'qiniu';
 import { QI_NIU } from '../src/config';
@@ -7,7 +8,8 @@ import {
     uploadFile,
     getFileUrl,
     deleteFiles,
-    createUploadToken
+    createUploadToken,
+    buildSignedFileUrl
 } from '../src/utils/qiniu';
 
 interface PutStreamCallback {
@@ -41,7 +43,6 @@ interface BatchCallback {
 }
 
 interface BucketManagerProto {
-    publicDownloadUrl: (domain: string, key: string) => string;
     batch: (operations: string[], callback: BatchCallback) => void;
 }
 
@@ -56,46 +57,62 @@ interface PutStreamCall {
 const formUploaderProto = qiniu.form_up.FormUploader.prototype as unknown as FormUploaderProto;
 const bucketManagerProto = qiniu.rs.BucketManager.prototype as unknown as BucketManagerProto;
 
-const mockPublicDownloadUrl = (t: TestContext): Array<[string, string]> => {
-    const calls: Array<[string, string]> = [];
-    t.mock.method(bucketManagerProto, 'publicDownloadUrl', (domain: string, key: string) => {
-        calls.push([domain, key]);
-        return `https://cdn.test/${key}`;
-    });
-    return calls;
+const NOW_MS = 1766196000000;
+
+const md5hex = (value: string): string =>
+    crypto.createHash('md5').update(value).digest('hex');
+
+const expectedSignedUrl = (encodedPath: string, nowMs: number): string => {
+    const t = (Math.floor(nowMs / 1000) + QI_NIU.ANTILEECH_EXPIRE_SECONDS).toString(16);
+    const sign = md5hex(QI_NIU.ANTILEECH_PRIMARY_KEY + encodedPath + t);
+    return `${QI_NIU.PUBLIC_BUCKET_DOMAIN.replace(/\/+$/, '')}${encodedPath}?sign=${sign}&t=${t}`;
 };
 
-test('getFileUrl key 为空时直接返回空字符串且不拼接访问地址', (t) => {
-    let called = false;
-    t.mock.method(bucketManagerProto, 'publicDownloadUrl', () => {
-        called = true;
-        return 'https://cdn.test/should-not-be-used';
-    });
+test('buildSignedFileUrl 生成与七牛官方示例一致的签名 URL', () => {
+    const url = buildSignedFileUrl(
+        'http://xxx.yyy.com',
+        '/DIR1/中文/vodfile.mp4',
+        '9388f4ba63b89bba5b9b84aa70a92eaac099d39b',
+        1438358400
+    );
 
+    assert.equal(
+        url,
+        'http://xxx.yyy.com/DIR1/%E4%B8%AD%E6%96%87/vodfile.mp4?sign=b4b7f94dd7817ce0283b5491861c3936&t=55bb9b80'
+    );
+});
+
+test('buildSignedFileUrl 去掉域名末尾斜线且不产生双斜线路径', () => {
+    const url = buildSignedFileUrl('https://cdn.test/', '/img.png', 'test-key', 1438358400);
+    const sign = md5hex('test-key/img.png55bb9b80');
+
+    assert.equal(url, `https://cdn.test/img.png?sign=${sign}&t=55bb9b80`);
+    assert.ok(!url.includes('//img.png'));
+});
+
+test('getFileUrl key 为空时直接返回空字符串且不拼接访问地址', () => {
     assert.equal(getFileUrl(null, true, 'a.png', ''), '');
     assert.equal(getFileUrl(undefined, false, 'a.pdf', ''), '');
     assert.equal(getFileUrl('', true, 'a.png', ''), '');
-    assert.equal(called, false);
 });
 
-test('getFileUrl 非图片生成文件名编码后的附件地址', (t) => {
-    const calls = mockPublicDownloadUrl(t);
+test('getFileUrl 非图片生成带签名的附件地址', (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: NOW_MS });
     const fName = '报告 2024.pdf';
 
     assert.equal(
         getFileUrl('docs/a.pdf', false, fName, 'ignored'),
-        `https://cdn.test/docs/a.pdf-attname=${encodeURI(fName)}`
+        expectedSignedUrl('/docs/a.pdf-attname%3D%E6%8A%A5%E5%91%8A%202024.pdf', NOW_MS)
     );
-    assert.deepEqual(calls, [[QI_NIU.PUBLIC_BUCKET_DOMAIN, 'docs/a.pdf']]);
 });
 
 test('getFileUrl 图片忽略空白或未知缩略图并支持缩略图映射', (t) => {
-    mockPublicDownloadUrl(t);
+    t.mock.timers.enable({ apis: ['Date'], now: NOW_MS });
 
-    assert.equal(getFileUrl('img.png', true, 'img.png', '   '), 'https://cdn.test/img.png');
+    assert.equal(getFileUrl('img.png', true, 'img.png', '   '), expectedSignedUrl('/img.png', NOW_MS));
     assert.equal(
         getFileUrl('img.png', true, 'img.png', 'definitely_unknown_thumbnail_123'),
-        'https://cdn.test/img.png'
+        expectedSignedUrl('/img.png', NOW_MS)
     );
 
     const mappedEntry = Object.entries(QI_NIU.THUMBNAIL)
@@ -104,12 +121,22 @@ test('getFileUrl 图片忽略空白或未知缩略图并支持缩略图映射', 
         const [thumbKey, thumbValue] = mappedEntry;
         assert.equal(
             getFileUrl('img.png', true, 'img.png', thumbKey.toLowerCase()),
-            `https://cdn.test/img.png-${thumbValue}`
+            expectedSignedUrl(`/img.png-${encodeURIComponent(thumbValue)}`, NOW_MS)
         );
     }
 });
 
+test('getFileUrl 对含中文与空格的 key 按路径编码并签名', (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: NOW_MS });
+
+    assert.equal(
+        getFileUrl('图片/封面 1.png', true, '', ''),
+        expectedSignedUrl('/%E5%9B%BE%E7%89%87/%E5%B0%81%E9%9D%A2%201.png', NOW_MS)
+    );
+});
+
 test('uploadFile 图片上传成功返回响应体并拼接图片访问地址', async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: NOW_MS });
     const stream = Readable.from(['image-bytes']);
     const responseBody: Record<string, unknown> = {
         fprefix: 'images/abc',
@@ -131,7 +158,6 @@ test('uploadFile 图片上传成功返回响应体并拼接图片访问地址', 
             callback(null, responseBody, { statusCode: 200 });
         }
     );
-    const urlCalls = mockPublicDownloadUrl(t);
 
     const result = await uploadFile(stream, true, 'origin.png', 'unknown-thumb');
     if (result === false) {
@@ -147,11 +173,11 @@ test('uploadFile 图片上传成功返回响应体并拼接图片访问地址', 
     assert.equal(captured.fileStream, stream);
     assert.equal(result, responseBody);
     assert.equal(result.fprefix, 'images/abc');
-    assert.equal(result.url, `https://cdn.test/${captured.key}`);
-    assert.deepEqual(urlCalls, [[QI_NIU.PUBLIC_BUCKET_DOMAIN, captured.key]]);
+    assert.equal(result.url, expectedSignedUrl(`/${captured.key}`, NOW_MS));
 });
 
 test('uploadFile 非图片默认按附件上传并设置 fname', async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: NOW_MS });
     const stream = Readable.from(['document-bytes']);
     const fName = '报告 2024.txt';
     let captured: PutStreamCall | undefined;
@@ -169,7 +195,6 @@ test('uploadFile 非图片默认按附件上传并设置 fname', async (t) => {
             callback(null, { fprefix: 'files/doc', ext: '.txt', hash: 'etag-2' }, { statusCode: 200 });
         }
     );
-    mockPublicDownloadUrl(t);
 
     const result = await uploadFile(stream, undefined, fName, 'ignored');
     if (result === false) {
@@ -182,7 +207,7 @@ test('uploadFile 非图片默认按附件上传并设置 fname', async (t) => {
     assert.equal(captured.putExtra.fname, fName);
     assert.equal(
         result.url,
-        `https://cdn.test/${captured.key}-attname=${encodeURI('files/doc.txt')}`
+        expectedSignedUrl(`/${captured.key}-attname%3Dfiles/doc.txt`, NOW_MS)
     );
 });
 
@@ -341,7 +366,6 @@ test('uploadFile 每次上传使用独立的 putExtra 且响应信息缺失时�
             callback(null, { fprefix: 'files/a', ext: '.txt' }, { statusCode: 200 });
         }
     );
-    mockPublicDownloadUrl(t);
 
     await uploadFile(Readable.from(['a']), false, 'a.txt', '');
     await uploadFile(Readable.from(['b']), false, 'b.txt', '');

@@ -10,6 +10,9 @@ interface AppConfig {
         BUCKET: string;
         PUBLIC_BUCKET_DOMAIN: string;
         THUMBNAIL: Record<string, string>;
+        ANTILEECH_PRIMARY_KEY: string;
+        ANTILEECH_BACKUP_KEY: string;
+        ANTILEECH_EXPIRE_SECONDS: number;
     };
     DEFAULT_PASSWORD: string;
 }
